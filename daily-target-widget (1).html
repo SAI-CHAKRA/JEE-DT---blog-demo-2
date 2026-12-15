@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Target widget - preview</title>
+
+<!-- Math rendering. On cracku.in keep whatever you already use (MathJax/KaTeX); the widget calls either if present. -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<style>
+/* ---------- PREVIEW PAGE ONLY (not needed on site) ---------- */
+body{margin:0;background:#f4f7fb;font-family:"Montserrat",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a}
+.preview{max-width:900px;margin:32px auto;padding:0 16px;display:grid;grid-template-columns:306px 1fr;gap:28px;align-items:start}
+.preview h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#64748b}
+#dt-log{margin:0;background:#0f172a;color:#a5f3fc;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:12px;border-radius:12px;min-height:220px;max-height:560px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.reset{margin-top:10px;font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer}
+@media (max-width:800px){.preview{grid-template-columns:1fr}}
+
+/* ======================= DAILY TARGET WIDGET ======================= */
+.dt-card{
+  --dt-blue:#0b80d0; --dt-blue-dark:#096db1; --dt-link:#0b72c4;
+  --dt-ok:#059669; --dt-ok-bg:#d1fae5; --dt-ok-line:#34d399;
+  --dt-bad:#dc2626; --dt-bad-bg:#fee2e2; --dt-bad-line:#f87171;
+  --dt-ink:#0f172a; --dt-text:#1e293b; --dt-muted:#64748b; --dt-line:#e2e8f0;
+  --dt-ease:cubic-bezier(.4,0,.2,1);
+  position:relative; overflow:hidden; width:100%; max-width:420px;
+  padding:20px; font-family:inherit; color:var(--dt-ink); background:#fff;
+  border:1px solid var(--dt-line); border-radius:14px;
+  box-shadow:0 1px 3px rgba(15,23,42,.04);
+}
+.dt-card *{box-sizing:border-box}
+.dt-card [hidden]{display:none!important}
+
+/* Header */
+.dt-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}
+.dt-card .dt-title{display:flex;align-items:center;gap:6px;margin:0;font-size:15px;font-weight:700;line-height:1.3;color:var(--dt-ink)}
+.dt-pill{flex:none;padding:6px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.02em;color:#0c4a6e;background:#e0f2fe}
+
+/* Slider: pane 1 = question, pane 2 = "next question" panel */
+.dt-viewport{overflow:hidden;transition:height .45s var(--dt-ease)}
+.dt-track{display:flex;align-items:flex-start;transition:transform .45s var(--dt-ease)}
+.dt-pane{flex:0 0 100%;min-width:0;transition:opacity .35s ease}
+.dt-card.is-next .dt-track{transform:translateX(-100%)}
+.dt-card.is-next .dt-pane-q,
+.dt-card:not(.is-next) .dt-pane-next{opacity:0}
+.dt-card.dt-instant *{transition:none!important}
+
+/* Question + options */
+.dt-card .dt-q{margin:0 0 16px;font-size:13.5px;font-weight:600;line-height:1.6;color:var(--dt-text)}
+.dt-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.dt-opt{position:relative;overflow:hidden;display:flex;align-items:center;gap:9px;min-height:42px;padding:8px 10px;
+  text-align:left;font:inherit;font-size:14px;color:var(--dt-text);background:#fff;cursor:pointer;
+  border:1px solid var(--dt-line);border-radius:8px;
+  transition:border-color .15s,background .15s,color .2s}
+.dt-opt:hover:not(:disabled){border-color:var(--dt-blue);background:#f0f9ff}
+.dt-opt:disabled{cursor:default}
+.dt-key{position:relative;z-index:1;flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;
+  font-size:11px;font-weight:600;color:var(--dt-muted);border:1px solid #94a3b8;background:#fff}
+.dt-val{position:relative;z-index:1;min-width:0;overflow-wrap:anywhere}
+.dt-pct{position:relative;z-index:1;margin-left:auto;padding-left:4px;font-size:11px;font-weight:700;color:#475569;opacity:0;transition:opacity .3s .3s}
+.dt-bar{position:absolute;inset:0 auto 0 0;width:0;z-index:0;background:rgba(15,23,42,.035);transition:width .9s ease}
+
+.dt-card.is-answered .dt-pct{opacity:1}
+.dt-card.is-answered .dt-opt:not(.is-correct):not(.is-wrong){color:var(--dt-muted)}
+.dt-opt.is-correct{border-color:var(--dt-ok-line);background:var(--dt-ok-bg)}
+.dt-opt.is-correct .dt-key{border-color:var(--dt-ok);color:var(--dt-ok);background:transparent}
+.dt-opt.is-correct .dt-bar{background:rgba(5,150,105,.10)}
+.dt-opt.is-wrong{border-color:var(--dt-bad-line);background:var(--dt-bad-bg);animation:dt-shake .4s}
+.dt-opt.is-wrong .dt-key{border-color:var(--dt-bad);color:var(--dt-bad);background:transparent}
+.dt-opt.is-wrong .dt-bar{background:rgba(220,38,38,.08)}
+
+/* Result */
+.dt-result{margin-top:16px;animation:dt-in .35s ease}
+.dt-verdict{margin:0;font-size:13.5px;font-weight:600}
+.dt-verdict.ok{color:var(--dt-ok)} .dt-verdict.bad{color:var(--dt-bad)}
+.dt-sub{margin:2px 0 0;font-size:11.5px;color:var(--dt-muted)}
+.dt-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}
+.dt-link{display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:none;cursor:pointer;
+  font:inherit;font-size:13.5px;font-weight:600;color:var(--dt-link)}
+.dt-link:hover{text-decoration:underline}
+.dt-link svg{width:14px;height:14px;transition:transform .2s}
+.dt-link[aria-expanded="true"] svg{transform:rotate(180deg)}
+.dt-sol{margin-top:12px;padding:10px 12px;border-radius:8px;background:#f8fafc;font-size:13.5px;line-height:1.65;color:#334155}
+
+/* Buttons */
+.dt-btn{display:block;margin-top:16px;padding:12px;border-radius:8px;text-align:center;text-decoration:none;
+  font-size:13.5px;font-weight:700;color:#fff;background:var(--dt-blue);transition:background .15s}
+.dt-btn:hover{background:var(--dt-blue-dark)}
+
+/* "Next question" panel (slides in after a correct answer) */
+.dt-card .dt-next-title{margin:0;font-size:16px;font-weight:700;line-height:1.35;color:var(--dt-ink);text-transform:none;letter-spacing:normal}
+.dt-next-title:focus{outline:none}
+.dt-next-text{margin:8px 0 0;font-size:13.5px;line-height:1.6;color:#334155}
+.dt-perks{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--dt-muted)}
+.dt-perks li{display:flex;align-items:center;gap:5px}
+.dt-perks svg{flex:none;width:14px;height:14px}
+.dt-perks li:first-child svg{color:var(--dt-ok)}
+.dt-back{display:flex;align-items:center;gap:6px;margin:12px auto 0;padding:4px 8px;border:0;border-radius:6px;background:none;
+  cursor:pointer;font:inherit;font-size:13px;font-weight:600;color:var(--dt-muted);transition:color .15s}
+.dt-back:hover{color:var(--dt-ink)}
+
+.dt-opt:focus-visible,.dt-link:focus-visible,.dt-btn:focus-visible,.dt-back:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+
+/* Motion */
+@keyframes dt-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes dt-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.dt-card *{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="preview">
+  <div>
+    <!-- ================= WIDGET MARKUP (copy from here) ================= -->
+    <section class="dt-card" id="dt-card" aria-labelledby="dt-title">
+      <header class="dt-head">
+        <h3 class="dt-title" id="dt-title"><span aria-hidden="true">🔥</span> <span><span data-dt-exam>JEE</span> Daily Target</span></h3>
+        <span class="dt-pill" data-dt-exam>JEE</span>
+      </header>
+
+      <div class="dt-viewport" data-dt="viewport">
+        <div class="dt-track">
+
+          <!-- Pane 1: today's question -->
+          <div class="dt-pane dt-pane-q" data-dt="pane-q">
+            <p class="dt-q" data-dt="question"></p>
+            <div class="dt-options" role="group" aria-label="Answer options" data-dt="options"></div>
+
+            <div class="dt-result" data-dt="result" hidden aria-live="polite">
+              <p class="dt-verdict" data-dt="verdict"></p>
+              <p class="dt-sub" data-dt="sub"></p>
+              <div class="dt-actions">
+                <button type="button" class="dt-link" data-dt="sol-toggle" aria-expanded="false">
+                  <span data-dt="sol-label">View solution</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <button type="button" class="dt-link" data-dt="forward" hidden>Next →</button>
+              </div>
+              <div class="dt-sol" data-dt="solution" hidden></div>
+              <a class="dt-btn" data-dt="practice" data-cta="free_test_main" href="#">Attempt Today's Free Test</a>
+            </div>
+          </div>
+
+          <!-- Pane 2: slides in after a correct answer -->
+          <div class="dt-pane dt-pane-next" data-dt="pane-next" inert aria-hidden="true">
+            <h4 class="dt-next-title" data-dt="next-title" tabindex="-1">Ready for your next question?</h4>
+            <p class="dt-next-text">You've already attempted a <span data-dt-exam>JEE</span> question. Continue practising and strengthen your preparation.</p>
+            <ul class="dt-perks">
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Free practice</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>Detailed solutions</li>
+            </ul>
+            <a class="dt-btn" data-dt="free-test" data-cta="free_test" href="#">Attempt Today's Free Test</a>
+            <button type="button" class="dt-back" data-dt="back">← Go back to question</button>
+          </div>
+
+        </div>
+      </div>
+    </section>
+    <!-- ================= /WIDGET MARKUP ================= -->
+  </div>
+
+  <div>
+    <h4>Tracked events (preview only)</h4>
+    <pre id="dt-log">Scroll / click the card to see events fire…</pre>
+    <button class="reset" onclick="try{localStorage.removeItem('dt_attempt')}catch(e){};location.reload()">Reset my attempt</button>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   CONFIG - render this from your backend/CMS for each day's question.
+   ===================================================================== */
+window.DT_CONFIG = {
+  question: {
+    id: "dt-jee-2026-12-15",
+    exam: "JEE", subject: "Maths",                 // exam is shown in the title, the pill and the panel text
+    text: "If \\(n(A)=18,\\ n(B)=24\\) and \\(n(A\\cup B)=34\\), then the number of elements belonging to exactly one of the two sets is ?",
+    options: [
+      { key: "A", html: "26" },
+      { key: "B", html: "18" },
+      { key: "C", html: "28" },
+      { key: "D", html: "30" }
+    ],
+    answer: "A",
+    solution: "Using \\(n(A\\cup B)=n(A)+n(B)-n(A\\cap B)\\):<br>" +
+              "\\(34=18+24-n(A\\cap B)\\Rightarrow n(A\\cap B)=8\\)<br>" +
+              "The number of elements belonging to exactly one of the two sets is " +
+              "\\(n(A\\cup B)-n(A\\cap B)=34-8=26\\)<br>Hence the correct option is (A) 26.",
+    // Live aggregates from your backend. SAMPLE NUMBERS for the preview - replace with real ones or omit.
+    optionPct: { A: 26, B: 52, C: 10, D: 11 }
+  },
+  practiceUrl: "/jee/daily-target?ref=dt_sidebar",  // internal link: use ?ref=, not utm_ (utm on internal links breaks GA sessions)
+  freeTestUrl: "/jee/free-test?ref=dt_next",        // PLACEHOLDER - link for both "Attempt Today's Free Test" buttons
+  slideDelayMs: 1400,            // after a correct answer, wait this long before sliding to the next panel
+  placement: "sidebar_top",      // change per A/B variant, e.g. "inline_after_updates"
+  transport: "gtm",              // "gtm" -> window.dataLayer.push | "gtag" -> gtag('event')
+  endpoint: null,                // optional: "/api/daily-target/event" to also log to your DB via sendBeacon
+  debug: true                    // false on production
+};
+
+/* ===================================================================== */
+(function () {
+  const CFG = window.DT_CONFIG, Q = CFG.question;
+  const card = document.getElementById("dt-card");
+  if (!card || !Q) return;
+  const $ = (k) => card.querySelector('[data-dt="' + k + '"]');
+
+  /* ---------- safe storage ---------- */
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  /* ---------- tracking ---------- */
+  let shownAt = null, seenFired = false, answered = false;
+  function track(event, extra) {
+    const p = Object.assign({
+      dt_question_id: Q.id, dt_exam: Q.exam, dt_subject: Q.subject, dt_placement: CFG.placement,
+      device: window.innerWidth < 768 ? "mobile" : "desktop", page_path: location.pathname
+    }, extra || {});
+    if (CFG.transport === "gtag" && typeof window.gtag === "function") {
+      window.gtag("event", event, p);
+    } else {
+      (window.dataLayer = window.dataLayer || []).push(Object.assign({ event: event }, p));
+    }
+    if (CFG.endpoint && navigator.sendBeacon) {
+      navigator.sendBeacon(CFG.endpoint, JSON.stringify(Object.assign({ event: event, ts: Date.now() }, p)));
+    }
+    if (CFG.debug) {
+      const log = document.getElementById("dt-log");
+      if (log) {
+        if (!log.dataset.used) { log.textContent = ""; log.dataset.used = "1"; }
+        log.textContent = "▶ " + event + "  " + JSON.stringify(extra || {}) + "\n" + log.textContent;
+      }
+      console.log("[DT]", event, p);
+    }
+  }
+
+  /* ---------- render ---------- */
+  $("question").innerHTML = Q.text;               // content comes from your own CMS
+  $("solution").innerHTML = Q.solution;
+  $("practice").href = CFG.freeTestUrl || CFG.practiceUrl;
+  $("free-test").href = CFG.freeTestUrl || CFG.practiceUrl;
+  card.querySelectorAll("[data-dt-exam]").forEach((el) => { el.textContent = Q.exam || ""; });
+
+  const optWrap = $("options");
+  Q.options.forEach((o) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "dt-opt"; b.dataset.key = o.key;
+    b.setAttribute("aria-label", "Option " + o.key);
+    b.innerHTML = '<span class="dt-bar"></span><span class="dt-key">' + o.key + '</span>' +
+                  '<span class="dt-val">' + o.html + '</span><span class="dt-pct"></span>';
+    b.addEventListener("click", () => choose(o.key));
+    optWrap.appendChild(b);
+  });
+
+  function typeset() {
+    if (window.renderMathInElement) {
+      window.renderMathInElement(card, { delimiters: [{ left: "\\(", right: "\\)", display: false }], throwOnError: false });
+    } else if (window.MathJax && window.MathJax.typesetPromise) {
+      window.MathJax.typesetPromise([card]).then(fitHeight);
+    }
+    fitHeight();
+  }
+
+  /* ---------- slide between question and "next question" panel ---------- */
+  const viewport = $("viewport"), paneQ = $("pane-q"), paneN = $("pane-next");
+  let onNext = false, slideTimer = null;
+
+  function fitHeight() {
+    viewport.style.height = (onNext ? paneN : paneQ).offsetHeight + "px";
+  }
+  function go(toNext, focus) {
+    clearTimeout(slideTimer);
+    onNext = toNext;
+    card.classList.toggle("is-next", toNext);
+    paneQ.toggleAttribute("inert", toNext);  paneQ.setAttribute("aria-hidden", String(toNext));
+    paneN.toggleAttribute("inert", !toNext); paneN.setAttribute("aria-hidden", String(!toNext));
+    fitHeight();
+    if (focus) {
+      const target = toNext ? $("next-title") : $("forward");
+      try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
+    }
+  }
+  fitHeight();
+  if ("ResizeObserver" in window) {
+    const ro = new ResizeObserver(fitHeight);
+    ro.observe(paneQ); ro.observe(paneN);
+  } else {
+    window.addEventListener("resize", fitHeight);
+  }
+
+  $("forward").addEventListener("click", () => { go(true, true); track("dt_next_shown", { trigger: "next_button" }); });
+  $("back").addEventListener("click", () => { go(false, true); track("dt_go_back"); });
+
+  /* ---------- impression (≥50% visible, once) ---------- */
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver((entries, io) => {
+      if (entries[0].isIntersecting && !seenFired) {
+        seenFired = true; shownAt = Date.now(); io.disconnect();
+        track("dt_impression", { already_attempted: answered, view: onNext ? "next_panel" : "question" });
+      }
+    }, { threshold: 0.5 }).observe(card);
+  } else { shownAt = Date.now(); }
+
+  /* ---------- answering ---------- */
+  function choose(key) {
+    if (answered) return;
+    // time is measured silently for analytics only - nothing is shown to the student
+    const secs = Math.max(1, Math.round((Date.now() - (shownAt || Date.now())) / 1000));
+    const correct = key === Q.answer;
+    store.set("dt_attempt", { id: Q.id, key: key });
+    showResult(key);
+    track("dt_attempt", { selected: key, is_correct: correct, time_to_answer_s: secs });
+    if (correct) {
+      // let the green option register, then slide to the "next question" panel
+      slideTimer = setTimeout(() => { go(true, true); track("dt_next_shown", { trigger: "auto" }); }, CFG.slideDelayMs || 0);
+    }
+  }
+
+  function showResult(key) {
+    answered = true;
+    const correct = key === Q.answer;
+    card.classList.add("is-answered");
+
+    optWrap.querySelectorAll(".dt-opt").forEach((b) => {
+      const k = b.dataset.key;
+      b.disabled = true;
+      if (k === Q.answer) b.classList.add("is-correct");
+      if (k === key && !correct) b.classList.add("is-wrong");
+      if (k === key) b.setAttribute("aria-pressed", "true");
+      const pct = Q.optionPct && Q.optionPct[k];
+      if (pct != null) {
+        b.querySelector(".dt-pct").textContent = pct + "%";
+        requestAnimationFrame(() => { b.querySelector(".dt-bar").style.width = pct + "%"; });
+      }
+    });
+
+    const v = $("verdict");
+    v.className = "dt-verdict " + (correct ? "ok" : "bad");
+    v.textContent = correct ? "Correct! Well done" : "Incorrect, Check the answer";
+    const pctRight = Q.optionPct && Q.optionPct[Q.answer];
+    $("sub").textContent = pctRight != null ? pctRight + "% of aspirants got this right." : "";
+    $("sub").hidden = pctRight == null;
+
+    $("forward").hidden = !correct;   // "Next →" lets them return to the panel after "Go back"
+    $("result").hidden = false;
+    fitHeight();
+  }
+
+  /* ---------- solution + CTA ---------- */
+  $("sol-toggle").addEventListener("click", function () {
+    clearTimeout(slideTimer);                        // they want to read: don't auto-slide away
+    const sol = $("solution"), open = sol.hidden;
+    sol.hidden = !open;
+    this.setAttribute("aria-expanded", String(open));
+    $("sol-label").textContent = open ? "Hide solution" : "View solution";
+    if (open) track("dt_solution_open");
+  });
+  card.querySelectorAll("[data-cta]").forEach((a) =>
+    a.addEventListener("click", () => track("dt_cta_click", { cta: a.dataset.cta })));
+
+  /* ---------- restore if already attempted today ---------- */
+  const prev = store.get("dt_attempt");
+  if (prev && prev.id === Q.id) {
+    showResult(prev.key);
+    if (prev.key === Q.answer) {
+      // returning after a correct answer: open straight on the panel, no animation
+      card.classList.add("dt-instant");
+      go(true, false);
+      requestAnimationFrame(() => requestAnimationFrame(() => card.classList.remove("dt-instant")));
+    }
+  }
+
+  /* math libs are deferred; typeset once they're ready */
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", typeset); else typeset();
+  window.addEventListener("load", typeset);
+})();
+</script>
+</body>
+</html>
