@@ -1,0 +1,97 @@
+/* ---------- PREVIEW PAGE ONLY (not needed on site) ---------- */
+body{margin:0;background:#f4f7fb;font-family:"Montserrat",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a}
+.preview{max-width:900px;margin:32px auto;padding:0 16px;display:grid;grid-template-columns:306px 1fr;gap:28px;align-items:start}
+.preview h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#64748b}
+#dt-log{margin:0;background:#0f172a;color:#a5f3fc;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:12px;border-radius:12px;min-height:220px;max-height:560px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.reset{margin-top:10px;font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer}
+@media (max-width:800px){.preview{grid-template-columns:1fr}}
+
+/* ======================= DAILY TARGET WIDGET ======================= */
+.dt-card{
+  --dt-blue:#0b80d0; --dt-blue-dark:#096db1; --dt-link:#0b72c4;
+  --dt-ok:#059669; --dt-ok-bg:#d1fae5; --dt-ok-line:#34d399;
+  --dt-bad:#dc2626; --dt-bad-bg:#fee2e2; --dt-bad-line:#f87171;
+  --dt-ink:#0f172a; --dt-text:#1e293b; --dt-muted:#64748b; --dt-line:#e2e8f0;
+  --dt-ease:cubic-bezier(.4,0,.2,1);
+  position:relative; overflow:hidden; width:100%; max-width:420px;
+  padding:20px; font-family:inherit; color:var(--dt-ink); background:#fff;
+  border:1px solid var(--dt-line); border-radius:14px;
+  box-shadow:0 1px 3px rgba(15,23,42,.04);
+}
+.dt-card *{box-sizing:border-box}
+.dt-card [hidden]{display:none!important}
+
+/* Header */
+.dt-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}
+.dt-card .dt-title{display:flex;align-items:center;gap:6px;margin:0;font-size:15px;font-weight:700;line-height:1.3;color:var(--dt-ink)}
+.dt-pill{flex:none;padding:6px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.02em;color:#0c4a6e;background:#e0f2fe}
+
+/* Slider: pane 1 = question, pane 2 = "next question" panel */
+.dt-viewport{overflow:hidden;transition:height .45s var(--dt-ease)}
+.dt-track{display:flex;align-items:flex-start;transition:transform .45s var(--dt-ease)}
+.dt-pane{flex:0 0 100%;min-width:0;transition:opacity .35s ease}
+.dt-card.is-next .dt-track{transform:translateX(-100%)}
+.dt-card.is-next .dt-pane-q,
+.dt-card:not(.is-next) .dt-pane-next{opacity:0}
+.dt-card.dt-instant *{transition:none!important}
+
+/* Question + options */
+.dt-card .dt-q{margin:0 0 16px;font-size:13.5px;font-weight:600;line-height:1.6;color:var(--dt-text)}
+.dt-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.dt-opt{position:relative;overflow:hidden;display:flex;align-items:center;gap:9px;min-height:42px;padding:8px 10px;
+  text-align:left;font:inherit;font-size:14px;color:var(--dt-text);background:#fff;cursor:pointer;
+  border:1px solid var(--dt-line);border-radius:8px;
+  transition:border-color .15s,background .15s,color .2s}
+.dt-opt:hover:not(:disabled){border-color:var(--dt-blue);background:#f0f9ff}
+.dt-opt:disabled{cursor:default}
+.dt-key{position:relative;z-index:1;flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;
+  font-size:11px;font-weight:600;color:var(--dt-muted);border:1px solid #94a3b8;background:#fff}
+.dt-val{position:relative;z-index:1;min-width:0;overflow-wrap:anywhere}
+.dt-pct{position:relative;z-index:1;margin-left:auto;padding-left:4px;font-size:11px;font-weight:700;color:#475569;opacity:0;transition:opacity .3s .3s}
+.dt-bar{position:absolute;inset:0 auto 0 0;width:0;z-index:0;background:rgba(15,23,42,.035);transition:width .9s ease}
+
+.dt-card.is-answered .dt-pct{opacity:1}
+.dt-card.is-answered .dt-opt:not(.is-correct):not(.is-wrong){color:var(--dt-muted)}
+.dt-opt.is-correct{border-color:var(--dt-ok-line);background:var(--dt-ok-bg)}
+.dt-opt.is-correct .dt-key{border-color:var(--dt-ok);color:var(--dt-ok);background:transparent}
+.dt-opt.is-correct .dt-bar{background:rgba(5,150,105,.10)}
+.dt-opt.is-wrong{border-color:var(--dt-bad-line);background:var(--dt-bad-bg);animation:dt-shake .4s}
+.dt-opt.is-wrong .dt-key{border-color:var(--dt-bad);color:var(--dt-bad);background:transparent}
+.dt-opt.is-wrong .dt-bar{background:rgba(220,38,38,.08)}
+
+/* Result */
+.dt-result{margin-top:16px;animation:dt-in .35s ease}
+.dt-verdict{margin:0;font-size:13.5px;font-weight:600}
+.dt-verdict.ok{color:var(--dt-ok)} .dt-verdict.bad{color:var(--dt-bad)}
+.dt-sub{margin:2px 0 0;font-size:11.5px;color:var(--dt-muted)}
+.dt-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}
+.dt-link{display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:none;cursor:pointer;
+  font:inherit;font-size:13.5px;font-weight:600;color:var(--dt-link)}
+.dt-link:hover{text-decoration:underline}
+.dt-link svg{width:14px;height:14px;transition:transform .2s}
+.dt-link[aria-expanded="true"] svg{transform:rotate(180deg)}
+.dt-sol{margin-top:12px;padding:10px 12px;border-radius:8px;background:#f8fafc;font-size:13.5px;line-height:1.65;color:#334155}
+
+/* Buttons */
+.dt-btn{display:block;margin-top:16px;padding:12px;border-radius:8px;text-align:center;text-decoration:none;
+  font-size:13.5px;font-weight:700;color:#fff;background:var(--dt-blue);transition:background .15s}
+.dt-btn:hover{background:var(--dt-blue-dark)}
+
+/* "Next question" panel (slides in after a correct answer) */
+.dt-card .dt-next-title{margin:0;font-size:16px;font-weight:700;line-height:1.35;color:var(--dt-ink);text-transform:none;letter-spacing:normal}
+.dt-next-title:focus{outline:none}
+.dt-next-text{margin:8px 0 0;font-size:13.5px;line-height:1.6;color:#334155}
+.dt-perks{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--dt-muted)}
+.dt-perks li{display:flex;align-items:center;gap:5px}
+.dt-perks svg{flex:none;width:14px;height:14px}
+.dt-perks li:first-child svg{color:var(--dt-ok)}
+.dt-back{display:flex;align-items:center;gap:6px;margin:12px auto 0;padding:4px 8px;border:0;border-radius:6px;background:none;
+  cursor:pointer;font:inherit;font-size:13px;font-weight:600;color:var(--dt-muted);transition:color .15s}
+.dt-back:hover{color:var(--dt-ink)}
+
+.dt-opt:focus-visible,.dt-link:focus-visible,.dt-btn:focus-visible,.dt-back:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+
+/* Motion */
+@keyframes dt-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes dt-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.dt-card *{animation:none!important;transition:none!important}}

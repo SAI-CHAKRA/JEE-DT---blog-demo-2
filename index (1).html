@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Target widget</title>
+
+<!-- Math rendering. On cracku.in keep whatever you already use (MathJax/KaTeX); the widget calls either if present. -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="preview">
+  <div>
+    <!-- ================= WIDGET MARKUP (copy from here) ================= -->
+    <section class="dt-card" id="dt-card" aria-labelledby="dt-title">
+      <header class="dt-head">
+        <h3 class="dt-title" id="dt-title"><span aria-hidden="true">🔥</span> <span><span data-dt-exam>JEE</span> Daily Target</span></h3>
+        <span class="dt-pill" data-dt-exam>JEE</span>
+      </header>
+
+      <div class="dt-viewport" data-dt="viewport">
+        <div class="dt-track">
+
+          <!-- Pane 1: today's question -->
+          <div class="dt-pane dt-pane-q" data-dt="pane-q">
+            <p class="dt-q" data-dt="question"></p>
+            <div class="dt-options" role="group" aria-label="Answer options" data-dt="options"></div>
+
+            <div class="dt-result" data-dt="result" hidden aria-live="polite">
+              <p class="dt-verdict" data-dt="verdict"></p>
+              <p class="dt-sub" data-dt="sub"></p>
+              <div class="dt-actions">
+                <button type="button" class="dt-link" data-dt="sol-toggle" aria-expanded="false">
+                  <span data-dt="sol-label">View solution</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <button type="button" class="dt-link" data-dt="forward" hidden>Next →</button>
+              </div>
+              <div class="dt-sol" data-dt="solution" hidden></div>
+              <a class="dt-btn" data-dt="practice" data-cta="free_test_main" href="#">Attempt Today's Free Test</a>
+            </div>
+          </div>
+
+          <!-- Pane 2: slides in after a correct answer -->
+          <div class="dt-pane dt-pane-next" data-dt="pane-next" inert aria-hidden="true">
+            <h4 class="dt-next-title" data-dt="next-title" tabindex="-1">Ready for your next question?</h4>
+            <p class="dt-next-text">You've already attempted a <span data-dt-exam>JEE</span> question. Continue practising and strengthen your preparation.</p>
+            <ul class="dt-perks">
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Free practice</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>Detailed solutions</li>
+            </ul>
+            <a class="dt-btn" data-dt="free-test" data-cta="free_test" href="#">Attempt Today's Free Test</a>
+            <button type="button" class="dt-back" data-dt="back">← Go back to question</button>
+          </div>
+
+        </div>
+      </div>
+    </section>
+    <!-- ================= /WIDGET MARKUP ================= -->
+  </div>
+
+  <div>
+    <h4>Tracked events (preview only)</h4>
+    <pre id="dt-log">Scroll / click the card to see events fire…</pre>
+    <button type="button" class="reset" id="dt-reset">Reset my attempt</button>
+  </div>
+</div>
+
+<script src="script.js" defer></script>
+</body>
+</html>
